@@ -1,8 +1,8 @@
 .dialog {
   width: min(420px, calc(100% - 32px));
   padding: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  border: none;
+  border-radius: var(--radius-card);
   background: var(--bg);
   color: var(--text);
   box-shadow: 0 8px 32px rgb(20 26 41 / 0.24);
@@ -25,6 +25,7 @@
 
 .message {
   margin: 0 0 24px;
+  overflow-wrap: anywhere;
   color: var(--text);
 }
 
@@ -44,7 +45,7 @@
   min-height: 44px;
   padding: 10px 20px;
   border: 1px solid var(--danger);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--bg);
   color: var(--danger);
   font-weight: 600;

@@ -8,13 +8,13 @@ export default function QuizSetCard({ quiz, onPlay, onEdit, onDelete }) {
   const count = quiz.questions?.length || 0
   const questionLabel = count === 1 ? '1 question' : `${count} questions`
   const diff = (quiz.difficulty || 'easy').toLowerCase()
-  const updatedDate = quiz.updatedAt ? new Date(quiz.updatedAt).toLocaleDateString() : ''
+  const updatedDate = quiz.updatedAt ? new Date(quiz.updatedAt).toLocaleDateString(undefined, { dateStyle: 'medium' }) : ''
 
   return (
     <article className={styles.card}>
       <div className={styles.content}>
         <div className={styles.header}>
-          <h3 className={styles.title}>{quiz.title}</h3>
+          <h2 className={styles.title}>{quiz.title}</h2>
           <span className={`${styles.badge} ${styles[diff] || styles.easy}`}>
             {diff.charAt(0).toUpperCase() + diff.slice(1)}
           </span>

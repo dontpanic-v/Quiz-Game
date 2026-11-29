@@ -1,5 +1,5 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
 
 import { useQuiz } from "../hooks/useQuiz.js";
@@ -7,8 +7,18 @@ import { useSettings } from "../hooks/useSettings.js";
 import { ROUTES } from "../siteConfig.js";
 
 import { Check, Timer, X } from "lucide-react";
+import FallingPetals from "../components/Celebrate/FallingPetals.jsx";
 import InlineCode from "../components/Quiz/InlineCode.jsx";
 import styles from "./ResultsPage.module.css";
+
+// Scoring this much or more counts as a win: petals fall.
+const WIN_PERCENTAGE = 80;
+
+// Games already in the history, so coming back to this page does not save them again.
+const savedGames = new WeakSet();
+
+// Games already celebrated, so coming back to this page does not repeat the petals.
+const celebratedGames = new WeakSet();
 
 export default function ResultsPage() {
   const { questions, answers, score, total, status, quizMeta, resetQuiz } =
@@ -16,20 +26,30 @@ export default function ResultsPage() {
 
   const { settings, addResult } = useSettings();
   const navigate = useNavigate();
-  const savedRef = useRef(false);
   // True after "Play again": the quiz is reset before the route changes,
   // so skip the redirect to Home for that one render.
   const [leaving, setLeaving] = useState(false);
 
   const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
 
-  useEffect(() => {
-    if (status !== "finished" || savedRef.current) return;
+  const [showPetals] = useState(
+    () =>
+      status === "finished" &&
+      percentage >= WIN_PERCENTAGE &&
+      !celebratedGames.has(questions),
+  );
 
-    savedRef.current = true;
+  useEffect(() => {
+    if (showPetals) celebratedGames.add(questions);
+  }, [showPetals, questions]);
+
+  useEffect(() => {
+    if (status !== "finished" || savedGames.has(questions)) return;
+
+    savedGames.add(questions);
 
     addResult({
-      playerName: settings.playerName || "Guest",
+      playerName: settings.playerName.trim() || "Guest",
       quizTitle: quizMeta.title,
       difficulty: questions[0]?.difficulty || settings.difficulty,
       score,
@@ -82,6 +102,8 @@ export default function ResultsPage() {
 
   return (
     <div className={styles.container}>
+      {showPetals && <FallingPetals />}
+
       <section className={styles.summary}>
         <h1>Quiz Results</h1>
 
@@ -96,8 +118,30 @@ export default function ResultsPage() {
         <h2>{getMessage()}</h2>
       </section>
 
+      <div className={styles.actions}>
+        <button type="button" className="button" onClick={handlePlayAgain}>
+          Play again
+        </button>
+
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={handleChangeSettings}
+        >
+          Change settings
+        </button>
+
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          onClick={() => navigate(ROUTES.leaderboard)}
+        >
+          Leaderboard
+        </button>
+      </div>
+
       <section className={styles.review}>
-        <h2>Answer Review</h2>
+        <h2>Answer review</h2>
 
         {questions.map((question, index) => {
           const answerRecord = answers.find(
@@ -131,38 +175,18 @@ export default function ResultsPage() {
                 )}
               </p>
 
-              <p>
-                Correct answer:{" "}
-                <strong>
-                  <InlineCode text={question.correctAnswer} />
-                </strong>
-              </p>
+              {!isCorrect && (
+                <p>
+                  Correct answer:{" "}
+                  <strong>
+                    <InlineCode text={question.correctAnswer} />
+                  </strong>
+                </p>
+              )}
             </article>
           );
         })}
       </section>
-
-      <div className={styles.actions}>
-        <button type="button" className="button" onClick={handlePlayAgain}>
-          Play again
-        </button>
-
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={handleChangeSettings}
-        >
-          Change settings
-        </button>
-
-        <button
-          type="button"
-          className={styles.secondaryButton}
-          onClick={() => navigate(ROUTES.leaderboard)}
-        >
-          Leaderboard
-        </button>
-      </div>
     </div>
   );
 }

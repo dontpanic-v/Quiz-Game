@@ -16,9 +16,20 @@
   margin: 0 auto;
   padding: 0 16px 8vh;
   box-sizing: border-box;
-  /* Short pages sit in the middle of the screen (slightly above center);
-     long pages simply grow and scroll as usual. */
   display: flex;
   flex-direction: column;
+}
+
+/* Home sits in the middle of the screen (slightly above center). Every other page starts
+   at the top, so titles stay in one place between pages and the question does not move
+   when the answer feedback appears. */
+.centered {
   justify-content: center;
+}
+
+/* Phones: pages bring their own 16px side padding, so do not add it twice. */
+@media (max-width: 640px) {
+  .main {
+    padding-inline: 0;
+  }
 }

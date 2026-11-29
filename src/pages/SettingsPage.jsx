@@ -14,6 +14,7 @@ import {
 } from '../siteConfig.js'
 import { useSettings } from '../hooks/useSettings.js'
 import { CAMBODIA_CATEGORIES, countCambodiaQuestions } from '../data/cambodia/index.js'
+import { moveWithArrows } from '../utils/arrowKeys.js'
 import { Check } from 'lucide-react'
 import BackButton from '../components/Layout/BackButton.jsx'
 import ConfirmDialog from '../components/Layout/ConfirmDialog.jsx'
@@ -94,7 +95,7 @@ export default function SettingsPage() {
         {/* Player Name */}
         <section className={styles.section}>
           <label htmlFor="settings-player-name" className={styles.sectionLabel}>
-            Player Name
+            Player name
           </label>
           <input
             id="settings-player-name"
@@ -109,8 +110,8 @@ export default function SettingsPage() {
 
         {/* Question Source */}
         <section className={styles.section}>
-          <span className={styles.sectionLabel}>Question Source</span>
-          <div className={styles.segmentedRow} role="radiogroup" aria-label="Question source">
+          <span className={styles.sectionLabel}>Question source</span>
+          <div className={styles.segmentedRow} role="radiogroup" onKeyDown={moveWithArrows} aria-label="Question source">
             {QUESTION_SOURCES.map(({ id, label }) => {
               const isSelected = settings.source === id
               return (
@@ -119,6 +120,7 @@ export default function SettingsPage() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => handleSourceChange(id)}
                   className={`${styles.segmentBtn} ${isSelected ? styles.activeSegmentBtn : ''}`}
                 >
@@ -132,7 +134,7 @@ export default function SettingsPage() {
         {/* Difficulty */}
         <section className={styles.section}>
           <span className={styles.sectionLabel}>Difficulty</span>
-          <div className={styles.segmentedRow} role="radiogroup" aria-label="Difficulty">
+          <div className={styles.segmentedRow} role="radiogroup" onKeyDown={moveWithArrows} aria-label="Difficulty">
             {DIFFICULTIES.map((diff) => {
               const isSelected = settings.difficulty === diff
               return (
@@ -141,6 +143,7 @@ export default function SettingsPage() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => handleChange('difficulty', diff)}
                   className={`${styles.segmentBtn} ${isSelected ? styles.activeSegmentBtn : ''}`}
                 >
@@ -153,8 +156,8 @@ export default function SettingsPage() {
 
         {/* Question Amount */}
         <section className={styles.section}>
-          <span className={styles.sectionLabel}>Number of Questions</span>
-          <div className={styles.segmentedRow} role="radiogroup" aria-label="Number of questions">
+          <span className={styles.sectionLabel}>Number of questions</span>
+          <div className={styles.segmentedRow} role="radiogroup" onKeyDown={moveWithArrows} aria-label="Number of questions">
             {QUESTION_AMOUNTS.map((amt) => {
               const isSelected = settings.amount === amt
               return (
@@ -163,6 +166,7 @@ export default function SettingsPage() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => handleChange('amount', amt)}
                   className={`${styles.segmentBtn} ${isSelected ? styles.activeSegmentBtn : ''}`}
                 >
@@ -218,7 +222,7 @@ export default function SettingsPage() {
             onClick={() => navigate(ROUTES.quiz)}
             className={styles.startBtn}
           >
-            Start Quiz
+            Start quiz
           </button>
         </div>
       </form>

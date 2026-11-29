@@ -2,18 +2,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  padding: 20px;
-  box-shadow: var(--shadow);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  min-height: 200px;
-}
-
-.card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  padding: 24px;
 }
 
 .content {
@@ -31,17 +22,18 @@
 
 .title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  padding-top: 2px;
+  font-size: 21px;
+  font-weight: 700;
   color: var(--text-h);
   word-break: break-word;
 }
 
 .badge {
   display: inline-block;
-  padding: 2px 8px;
+  padding: 2px 10px;
   border-radius: 9999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   text-transform: capitalize;
   flex-shrink: 0;
@@ -50,19 +42,16 @@
 .easy {
   background: var(--success-bg);
   color: var(--success);
-  border: 1px solid var(--success);
 }
 
 .medium {
   background: var(--warning-bg);
   color: var(--warning);
-  border: 1px solid var(--warning);
 }
 
 .hard {
   background: var(--danger-bg);
   color: var(--danger);
-  border: 1px solid var(--danger);
 }
 
 .description {
@@ -80,8 +69,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 13px;
-  color: var(--text);
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -89,8 +80,6 @@
   display: flex;
   gap: 8px;
   margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
 }
 
 .playBtn,
@@ -98,11 +87,11 @@
 .deleteBtn {
   min-height: 44px;
   padding: 8px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.2s ease, background 0.2s ease;
+  transition: background 0.15s ease;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -112,30 +101,30 @@
 .playBtn {
   flex: 2;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
 }
 
 .playBtn:hover {
-  opacity: 0.9;
+  background: var(--accent-hover);
 }
 
 .editBtn {
   flex: 1;
-  background: var(--code-bg);
+  background: var(--bg);
   color: var(--text-h);
-  border: 1px solid var(--border);
+  border: none;
 }
 
 .editBtn:hover {
-  background: var(--border);
+  background: var(--accent-bg);
 }
 
 .deleteBtn {
   flex: 1;
-  background: var(--danger-bg);
+  background: var(--bg);
   color: var(--danger);
-  border: 1px solid var(--danger);
+  border: none;
 }
 
 .deleteBtn:hover {

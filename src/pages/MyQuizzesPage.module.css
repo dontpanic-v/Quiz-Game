@@ -20,7 +20,9 @@
 
 .title {
   margin: 0;
-  font-size: 32px;
+  font-size: clamp(36px, 9vw, 48px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-weight: 700;
   color: var(--text-h);
 }
@@ -37,22 +39,25 @@
 }
 
 .createBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 48px;
   padding: 10px 20px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow);
-  transition: opacity 0.2s ease;
+  transition: background 0.15s ease;
   white-space: nowrap;
 }
 
 .createBtn:hover {
-  opacity: 0.92;
+  background: var(--accent-hover);
 }
 
 .toolbar {
@@ -73,7 +78,7 @@
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--code-bg);
   color: var(--text-h);
   font-size: 14px;
@@ -111,8 +116,7 @@
   text-align: center;
   background: var(--bg);
   border: 1px dashed var(--border);
-  border-radius: 12px;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-card);
 }
 
 .emptyTitle {
@@ -132,17 +136,17 @@
   min-height: 48px;
   padding: 10px 24px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.2s ease;
+  transition: background 0.15s ease;
 }
 
 .emptyActionBtn:hover {
-  opacity: 0.92;
+  background: var(--accent-hover);
 }
 
 .clearSearchBtn {
@@ -150,7 +154,7 @@
   padding: 8px 18px;
   background: var(--code-bg);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--text-h);
   font-size: 14px;
   cursor: pointer;

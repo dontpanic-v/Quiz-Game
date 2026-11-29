@@ -6,6 +6,7 @@ import styles from './QuestionCard.module.css';
 
 export default function QuestionCard({
     question,
+    questionRef,
     selected,
     revealed,
     onSelect
@@ -41,7 +42,7 @@ export default function QuestionCard({
     }
 
     return (
-        <section className={styles.card}>
+        <section key={question.id} className={styles.card}>
             <div className={styles.tags}>
                 <span className={styles.tag}>
                     {question.category}
@@ -52,9 +53,9 @@ export default function QuestionCard({
                 </span>
             </div>
 
-            <h2 className={styles.question}>
+            <h1 ref={questionRef} tabIndex={-1} className={styles.question}>
                 <InlineCode text={question.question} />
-            </h2>
+            </h1>
 
             <div className={styles.answers}>
                 {question.answers.map((answer, index) => (
@@ -67,7 +68,7 @@ export default function QuestionCard({
                 ))}
             </div>
 
-            <div aria-live="polite">
+            <div aria-live="polite" className={styles.feedbackArea}>
                 {revealed && (
                     <p className={`${styles.feedback} ${
                         selected === question.correctAnswer

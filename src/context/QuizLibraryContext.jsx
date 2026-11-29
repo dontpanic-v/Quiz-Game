@@ -5,7 +5,8 @@
 import { useMemo, useCallback } from 'react'
 import { QuizLibraryContext } from './quizLibraryContextObject.js'
 import { useLocalStorage } from '../hooks/useLocalStorage.js'
-import { STORAGE_KEYS } from '../siteConfig.js'
+import { DIFFICULTIES, STORAGE_KEYS } from '../siteConfig.js'
+import { createId } from '../utils/createId.js'
 
 const SAMPLE_QUIZZES = [
   {
@@ -240,8 +241,35 @@ const SAMPLE_QUIZZES = [
   },
 ]
 
+function isText(value) {
+  return typeof value === 'string' && value !== ''
+}
+
+// Saved quizzes can be damaged. Anything that could not be shown or played is left out.
+function cleanQuizzes(saved) {
+  if (!Array.isArray(saved)) return []
+
+  return saved
+    .filter((quiz) => quiz && isText(quiz.id) && isText(quiz.title) && Array.isArray(quiz.questions))
+    .map((quiz) => ({
+      ...quiz,
+      description: isText(quiz.description) ? quiz.description : '',
+      difficulty: DIFFICULTIES.includes(quiz.difficulty) ? quiz.difficulty : 'easy',
+      updatedAt: Number.isNaN(Date.parse(quiz.updatedAt)) ? '' : quiz.updatedAt,
+      questions: quiz.questions.filter(
+        (q) =>
+          q &&
+          isText(q.question) &&
+          Array.isArray(q.answers) &&
+          q.answers.every(isText) &&
+          q.answers.includes(q.correctAnswer),
+      ),
+    }))
+}
+
 export function QuizLibraryProvider({ children }) {
-  const [quizzes, setQuizzes] = useLocalStorage(STORAGE_KEYS.quizzes, SAMPLE_QUIZZES)
+  const [savedQuizzes, setQuizzes] = useLocalStorage(STORAGE_KEYS.quizzes, SAMPLE_QUIZZES)
+  const quizzes = useMemo(() => cleanQuizzes(savedQuizzes), [savedQuizzes])
 
   const getQuiz = useCallback(
     (id) => quizzes.find((q) => q.id === id),
@@ -250,10 +278,10 @@ export function QuizLibraryProvider({ children }) {
 
   const createQuiz = useCallback(
     ({ title, description = '', difficulty = 'easy', questions = [] }) => {
-      const newId = crypto.randomUUID()
+      const newId = createId()
       const now = new Date().toISOString()
       const formattedQuestions = questions.map((q) => ({
-        id: q.id || crypto.randomUUID(),
+        id: q.id || createId(),
         question: q.question,
         answers: q.answers,
         correctAnswer: q.correctAnswer,
@@ -269,7 +297,7 @@ export function QuizLibraryProvider({ children }) {
         updatedAt: now,
       }
 
-      setQuizzes((prev) => [newQuiz, ...(Array.isArray(prev) ? prev : [])])
+      setQuizzes((prev) => [newQuiz, ...cleanQuizzes(prev)])
       return newId
     },
     [setQuizzes]
@@ -279,8 +307,7 @@ export function QuizLibraryProvider({ children }) {
     (id, changes) => {
       const now = new Date().toISOString()
       setQuizzes((prev) => {
-        if (!Array.isArray(prev)) return []
-        return prev.map((quiz) => {
+        return cleanQuizzes(prev).map((quiz) => {
           if (quiz.id === id) {
             return {
               ...quiz,
@@ -298,8 +325,7 @@ export function QuizLibraryProvider({ children }) {
   const deleteQuiz = useCallback(
     (id) => {
       setQuizzes((prev) => {
-        if (!Array.isArray(prev)) return []
-        return prev.filter((quiz) => quiz.id !== id)
+        return cleanQuizzes(prev).filter((quiz) => quiz.id !== id)
       })
     },
     [setQuizzes]
@@ -307,7 +333,7 @@ export function QuizLibraryProvider({ children }) {
 
   const value = useMemo(
     () => ({
-      quizzes: Array.isArray(quizzes) ? quizzes : [],
+      quizzes,
       getQuiz,
       createQuiz,
       updateQuiz,

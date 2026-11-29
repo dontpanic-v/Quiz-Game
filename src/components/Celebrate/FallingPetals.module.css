@@ -1,0 +1,41 @@
+.petals {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Above the sticky navbar (100). */
+  .petals {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: block;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .petal {
+    position: absolute;
+    top: -32px;
+    left: var(--x);
+    width: var(--size);
+    height: calc(var(--size) * 1.5);
+    border-radius: 100% 0 100% 0;
+    background: var(--color);
+    opacity: 0;
+    animation: fall var(--time) linear var(--delay) 1;
+  }
+}
+
+@keyframes fall {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0);
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 105vh) rotate(var(--spin));
+  }
+}

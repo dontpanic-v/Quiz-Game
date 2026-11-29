@@ -129,7 +129,7 @@ export default function MyQuizzesPage() {
         title="Delete this quiz?"
         message={
           quizToDelete
-            ? `"${quizToDelete.title}" and its ${quizToDelete.questions?.length ?? 0} questions will be deleted. This can't be undone.`
+            ? `"${quizToDelete.title}" and its ${quizToDelete.questions.length === 1 ? '1 question' : `${quizToDelete.questions.length} questions`} will be deleted. This can't be undone.`
             : ''
         }
         confirmLabel="Delete quiz"

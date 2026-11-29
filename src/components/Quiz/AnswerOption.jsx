@@ -13,8 +13,8 @@ export default function AnswerOption({ text, state, onClick }) {
         >
             <span><InlineCode text={text} /></span>
 
-            {state === 'correct' && <span><Check size={16} aria-hidden="true" /> Correct</span>}
-            {state === 'wrong' && <span><X size={16} aria-hidden="true" /> Wrong</span>}
+            {state === 'correct' && <span className={styles.status}><Check size={16} aria-hidden="true" /> Correct</span>}
+            {state === 'wrong' && <span className={styles.status}><X size={16} aria-hidden="true" /> Wrong</span>}
         </button>
     );
 }

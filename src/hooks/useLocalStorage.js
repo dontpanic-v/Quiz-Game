@@ -4,24 +4,29 @@
  */
 import { useState, useEffect } from 'react'
 
+// Saved values can be damaged or come from another version of the app. Only a value of the
+// same kind as `initialValue` is accepted; saved objects are completed with its defaults.
+function readSaved(item, initialValue) {
+  if (item === null) return initialValue
+  try {
+    const parsed = JSON.parse(item)
+    if (Array.isArray(initialValue)) return Array.isArray(parsed) ? parsed : initialValue
+    if (typeof initialValue === 'object' && initialValue !== null) {
+      return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+        ? { ...initialValue, ...parsed }
+        : initialValue
+    }
+    return parsed
+  } catch {
+    return initialValue
+  }
+}
+
 export function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => {
     try {
       if (typeof window === 'undefined') return initialValue
-      const item = window.localStorage.getItem(key)
-      if (item === null) return initialValue
-      const parsed = JSON.parse(item)
-      if (
-        typeof initialValue === 'object' &&
-        initialValue !== null &&
-        !Array.isArray(initialValue) &&
-        typeof parsed === 'object' &&
-        parsed !== null &&
-        !Array.isArray(parsed)
-      ) {
-        return { ...initialValue, ...parsed }
-      }
-      return parsed
+      return readSaved(window.localStorage.getItem(key), initialValue)
     } catch {
       return initialValue
     }
@@ -42,27 +47,7 @@ export function useLocalStorage(key, initialValue) {
 
     function handleStorage(e) {
       if (e.key === key && e.storageArea === window.localStorage) {
-        try {
-          if (e.newValue === null) {
-            setValue(initialValue)
-          } else {
-            const parsed = JSON.parse(e.newValue)
-            if (
-              typeof initialValue === 'object' &&
-              initialValue !== null &&
-              !Array.isArray(initialValue) &&
-              typeof parsed === 'object' &&
-              parsed !== null &&
-              !Array.isArray(parsed)
-            ) {
-              setValue({ ...initialValue, ...parsed })
-            } else {
-              setValue(parsed)
-            }
-          }
-        } catch {
-          setValue(initialValue)
-        }
+        setValue(readSaved(e.newValue, initialValue))
       }
     }
 

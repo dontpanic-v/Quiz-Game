@@ -12,7 +12,9 @@
 
 .title {
   margin: 0;
-  font-size: 32px;
+  font-size: clamp(36px, 9vw, 48px);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
   font-weight: 700;
   color: var(--text-h);
 }
@@ -50,7 +52,7 @@
   width: 100%;
   padding: 10px 14px;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: var(--code-bg);
   color: var(--text-h);
   font-size: 15px;
@@ -60,6 +62,13 @@
 
 .textInput {
   min-height: 48px;
+}
+
+/* Grows with its text where the browser supports it; two lines otherwise. */
+.textarea {
+  min-height: 72px;
+  field-sizing: content;
+  resize: vertical;
 }
 
 .textInput:focus,
@@ -72,11 +81,15 @@
   border-color: var(--danger) !important;
 }
 
+.inputError:focus {
+  outline-color: var(--danger);
+}
+
 .fieldMeta {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .errorText {
@@ -85,32 +98,35 @@
 }
 
 .charCount {
-  color: var(--text);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
   margin-left: auto;
 }
 
 .difficultyGroup {
   display: flex;
-  gap: 10px;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface);
 }
 
 .diffBtn {
   flex: 1;
   min-height: 44px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--code-bg);
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--text);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .activeDiffBtn {
   background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .questionsSection {
@@ -133,13 +149,16 @@
   color: var(--text-h);
 }
 
-.addQuestionBtn,
 .bottomAddQuestionBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 44px;
   padding: 8px 18px;
   background: var(--code-bg);
   border: 1px dashed var(--accent);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: var(--accent);
   font-size: 14px;
   font-weight: 600;
@@ -151,7 +170,6 @@
   width: 100%;
 }
 
-.addQuestionBtn:hover,
 .bottomAddQuestionBtn:hover {
   background: var(--accent-bg);
 }
@@ -167,7 +185,7 @@
   gap: 12px;
   margin-top: 16px;
   padding-top: 24px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--hairline);
 }
 
 .cancelBtn {
@@ -176,7 +194,7 @@
   background: transparent;
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
@@ -192,18 +210,17 @@
   min-height: 48px;
   padding: 10px 32px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: var(--shadow);
-  transition: opacity 0.2s ease;
+  transition: background 0.15s ease;
 }
 
 .saveBtn:hover {
-  opacity: 0.92;
+  background: var(--accent-hover);
 }
 
 .notFoundContainer {
@@ -230,8 +247,8 @@
   min-height: 44px;
   padding: 10px 20px;
   background: var(--accent);
-  color: #fff;
-  border-radius: 8px;
+  color: var(--on-accent);
+  border-radius: var(--radius-control);
   text-decoration: none;
   font-weight: 600;
 }

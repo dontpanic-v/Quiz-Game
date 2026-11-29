@@ -1,28 +1,33 @@
 .container {
     width: 100%;
     max-width: 800px;
-    margin: 40px auto;
-    padding: 0 20px;
+    margin: 24px auto;
+    padding: 0 16px;
 }
 
 .summary {
     text-align: center;
-    padding: 32px 24px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg);
-    box-shadow: var(--shadow);
+    padding: 24px 0 8px;
 }
 
 .summary h1 {
-    margin-top: 0;
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 600;
+}
+
+.summary h2 {
+    margin: 0;
 }
 
 .score {
     margin: 16px 0 0;
-    font-size: 56px;
+    font-size: clamp(70px, 22vw, 136px);
+    line-height: 1.05;
+    letter-spacing: -0.05em;
     font-weight: 700;
-    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-h);
 }
 
 .percentage {
@@ -33,7 +38,7 @@
 }
 
 .review {
-    margin-top: 32px;
+    margin-top: 56px;
 }
 
 .review h2 {
@@ -43,9 +48,8 @@
 .reviewCard {
     padding: 20px;
     margin-bottom: 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg);
+    border-radius: var(--radius-card);
+    background: var(--surface);
     overflow-wrap: anywhere;
 }
 
@@ -55,6 +59,10 @@
 
 .reviewCard p {
     margin-top: 8px;
+}
+
+.reviewCard:last-child {
+    margin-bottom: 0;
 }
 
 .correct {
@@ -78,17 +86,16 @@
 .secondaryButton {
     min-height: 44px;
     padding: 10px 24px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--bg);
-    color: var(--text);
+    border: none;
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--text-h);
     font-weight: 600;
     cursor: pointer;
 }
 
 .secondaryButton:hover {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--accent-bg);
 }
 
 .secondaryButton:focus-visible {
@@ -97,15 +104,6 @@
 }
 
 @media (max-width: 640px) {
-    .container {
-        margin: 24px auto;
-        padding: 0 16px;
-    }
-
-    .score {
-        font-size: 44px;
-    }
-
     .reviewCard {
         padding: 16px;
     }

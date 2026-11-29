@@ -1,40 +1,53 @@
 .tableWrapper {
   width: 100%;
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--bg);
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 
 .table {
   width: 100%;
+  /* Fixed widths: short names stay on one line, only very long ones break. */
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
   font-size: 15px;
 }
 
 .thead {
-  background: var(--code-bg);
-  border-bottom: 2px solid var(--border);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .thead th {
-  padding: 14px 16px;
+  padding: 12px 10px;
   font-weight: 600;
   color: var(--text-h);
-  text-transform: uppercase;
-  font-size: 12px;
-  letter-spacing: 0.5px;
+  font-size: 14px;
+}
+
+.thPlayer {
+  width: 116px;
+}
+
+.thDiff {
+  width: 100px;
+}
+
+.thScore {
+  width: 112px;
+}
+
+.thDate {
+  width: 114px;
 }
 
 .thRank {
-  width: 60px;
+  width: 64px;
   text-align: center;
 }
 
 .tbody tr {
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--hairline);
   transition: background-color 0.15s ease;
 }
 
@@ -47,7 +60,7 @@
 }
 
 .tbody td {
-  padding: 14px 16px;
+  padding: 12px 10px;
   color: var(--text);
   vertical-align: middle;
 }
@@ -61,6 +74,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  vertical-align: middle;
   gap: 6px;
   font-size: 14px;
   font-weight: 600;
@@ -70,6 +84,16 @@
 .tdPlayer {
   font-weight: 600;
   color: var(--text-h);
+  overflow-wrap: break-word;
+}
+
+.tdQuiz {
+  overflow-wrap: anywhere;
+}
+
+.tdScore,
+.tdDate {
+  white-space: nowrap;
 }
 
 .tdScore {
@@ -82,14 +106,14 @@
 
 .pct {
   color: var(--text);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .badge {
   display: inline-block;
-  padding: 4px 10px;
+  padding: 2px 10px;
   border-radius: 9999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   text-transform: capitalize;
 }
@@ -97,27 +121,23 @@
 .easy {
   background: var(--success-bg);
   color: var(--success);
-  border: 1px solid var(--success);
 }
 
 .medium {
   background: var(--warning-bg);
   color: var(--warning);
-  border: 1px solid var(--warning);
 }
 
 .hard {
   background: var(--danger-bg);
   color: var(--danger);
-  border: 1px solid var(--danger);
 }
 
 .emptyState {
   padding: 48px 16px;
   text-align: center;
-  border: 1px dashed var(--border);
-  border-radius: 12px;
-  background: var(--bg);
+  border-radius: var(--radius-card);
+  background: var(--surface);
 }
 
 .emptyText {
@@ -133,66 +153,87 @@
   min-height: 44px;
   padding: 10px 24px;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   text-decoration: none;
-  transition: opacity 0.2s ease;
+  transition: background 0.15s ease;
 }
 
 .playLink:hover {
-  opacity: 0.9;
+  background: var(--accent-hover);
 }
 
-/* Mobile responsive view: stack table rows into cards */
-@media (max-width: 640px) {
+/* Phones and small tablets: one compact three-line card per game. The breakpoint is where
+   the six columns stop fitting. */
+@media (max-width: 767px) {
   .tableWrapper {
-    border: none;
-    box-shadow: none;
-    background: transparent;
+    overflow: hidden;
   }
 
   .thead {
     display: none;
   }
 
-  .tbody,
-  .row {
+  .table,
+  .tbody {
     display: block;
   }
 
-  .row {
-    margin-bottom: 16px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg);
-    padding: 12px 16px;
-    box-shadow: var(--shadow);
-  }
-
-  .tbody td {
-    display: flex;
-    justify-content: space-between;
+  .tbody .row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'rank player score'
+      'rank quiz   diff'
+      'rank date   diff';
     align-items: center;
-    padding: 8px 0;
-    border-bottom: 1px solid var(--border);
-    font-size: 14px;
+    gap: 2px 14px;
+    padding: 14px 16px;
   }
 
-  .tbody td:last-child {
+  .tbody .row:last-child {
     border-bottom: none;
   }
 
-  .tbody td::before {
-    content: attr(data-label);
-    font-weight: 600;
-    color: var(--text-h);
-    font-size: 12px;
-    text-transform: uppercase;
+  .tbody .row td {
+    padding: 0;
+    font-size: 14px;
   }
 
-  .tdRank {
-    text-align: left;
+  .tbody .row .tdRank {
+    grid-area: rank;
+  }
+
+  .rankBadge {
+    flex-direction: column;
+    gap: 2px;
+    min-width: 24px;
+  }
+
+  .tbody .row .tdPlayer {
+    grid-area: player;
+    font-size: 16px;
+  }
+
+  .tdQuiz {
+    grid-area: quiz;
+  }
+
+  .tbody .row .tdScore {
+    grid-area: score;
+    font-size: 16px;
+    text-align: right;
+  }
+
+  .tdDiff {
+    grid-area: diff;
+    justify-self: end;
+  }
+
+  .tbody .row .tdDate {
+    grid-area: date;
+    color: var(--text-muted);
   }
 }
 

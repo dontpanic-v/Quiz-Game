@@ -25,7 +25,7 @@ export default function ProgressBar({
                             secondsLeft <= 5 ? styles.warning : ''
                         }`}>
                             <Timer size={16} aria-hidden="true" /> {secondsLeft}s
-                            {secondsLeft <= 5 && ' — Hurry!'}
+                            {secondsLeft <= 5 && <span className={styles.hurry}> — Hurry!</span>}
                         </span>
                     )}
                 </div>

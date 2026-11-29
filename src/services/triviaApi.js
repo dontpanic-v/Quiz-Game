@@ -2,6 +2,10 @@
 
 import { decodeHtml } from '../utils/decodeHtml.js';
 import { shuffle } from '../utils/shuffle.js';
+import { createId } from '../utils/createId.js';
+
+// A server that never answers must not leave the player on the loading screen.
+const TIMEOUT_MS = 10000;
 
 export async function fetchQuestions({ amount, difficulty, category }) {
     const params = new URLSearchParams({
@@ -16,21 +20,29 @@ export async function fetchQuestions({ amount, difficulty, category }) {
 
     const url = `https://opentdb.com/api.php?${params.toString()}`;
 
-    let response;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
+
+    let data;
 
     try {
-        response = await fetch(url);
+        const response = await fetch(url, { signal: controller.signal });
 
-        if (!response.ok) {
+        // Open Trivia DB sends its "too many requests" answer (code 5) with status 429.
+        if (!response.ok && response.status !== 429) {
             throw new Error();
         }
+
+        data = response.status === 429 ? { response_code: 5 } : await response.json();
     } catch {
         throw new Error(
-            'Could not reach the quiz server. Check your connection.'
+            controller.signal.aborted
+                ? 'The quiz server is taking too long to answer. Please try again.'
+                : 'Could not reach the quiz server. Check your connection.'
         );
+    } finally {
+        clearTimeout(timeout);
     }
-
-    const data = await response.json();
 
     if (data.response_code === 1) {
         throw new Error(
@@ -61,7 +73,7 @@ export async function fetchQuestions({ amount, difficulty, category }) {
         ]);
 
         return {
-            id: crypto.randomUUID(),
+            id: createId(),
             question: decodeHtml(item.question),
             answers: answers,
             correctAnswer: correctAnswer,

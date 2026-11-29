@@ -1,10 +1,5 @@
 .card {
     width: 100%;
-    padding: 24px;
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    background: var(--bg);
-    box-shadow: var(--shadow);
 }
 
 .tags {
@@ -16,18 +11,29 @@
 
 .tag {
     padding: 4px 12px;
-    border: 1px solid var(--accent-border);
     border-radius: 20px;
     background: var(--accent-bg);
     color: var(--accent-text);
     font-size: 14px;
+    font-weight: 600;
     text-transform: capitalize;
+    max-width: 100%;
+    overflow-wrap: anywhere;
 }
 
 .question {
-    margin-bottom: 24px;
+    margin: 0 0 24px;
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    font-weight: 700;
     color: var(--text-h);
     overflow-wrap: anywhere;
+}
+
+/* Takes focus only from code, to place keyboard and screen reader users. */
+.question:focus {
+    outline: none;
 }
 
 .answers {
@@ -36,10 +42,14 @@
     gap: 12px;
 }
 
+.feedback :global(.lucide) {
+    vertical-align: -0.2em;
+}
+
 .feedback {
     margin-top: 20px;
     padding: 12px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-weight: 600;
     overflow-wrap: anywhere;
 }
@@ -47,21 +57,39 @@
 .correct {
     color: var(--success);
     background: var(--success-bg);
-    border: 1px solid var(--success);
 }
 
 .wrong {
     color: var(--danger);
     background: var(--danger-bg);
-    border: 1px solid var(--danger);
 }
 
 @media (max-width: 640px) {
-    .card {
-        padding: 16px;
+    .question {
+        font-size: 24px;
     }
 
     .answers {
         grid-template-columns: 1fr;
+    }
+
+    /* The marked options may be off screen, so the result stays visible right above the
+       Next button (68px). */
+    .feedbackArea {
+        position: sticky;
+        bottom: 76px;
+    }
+}
+
+/* Shows that the question changed. Fade only: nothing moves under a finger. */
+@media (prefers-reduced-motion: no-preference) {
+    .card {
+        animation: question-in 220ms ease-out;
+    }
+}
+
+@keyframes question-in {
+    from {
+        opacity: 0;
     }
 }

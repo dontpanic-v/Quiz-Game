@@ -5,7 +5,8 @@
   gap: 6px;
   min-height: 44px;
   margin: 0 0 8px -12px;
-  padding: 8px 12px;
+  /* Less on the left: puts the arrow itself, not its box, in line with the page title. */
+  padding: 8px 12px 8px 6px;
   border: none;
   border-radius: 8px;
   background: transparent;

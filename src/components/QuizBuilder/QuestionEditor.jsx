@@ -13,7 +13,7 @@ export default function QuestionEditor({
   onRemove,
   canRemove = true,
 }) {
-  const { question = '', answers = ['', ''], correctAnswer = '' } = value || {}
+  const { question = '', answers = ['', ''], correctIndex = -1 } = value || {}
 
   function handleQuestionChange(e) {
     onChange({
@@ -24,21 +24,18 @@ export default function QuestionEditor({
 
   function handleAnswerTextChange(answerIdx, newText) {
     const nextAnswers = [...answers]
-    const oldText = nextAnswers[answerIdx]
     nextAnswers[answerIdx] = newText
 
-    const isCurrentCorrect = correctAnswer === oldText
     onChange({
       ...value,
       answers: nextAnswers,
-      correctAnswer: isCurrentCorrect ? newText : correctAnswer,
     })
   }
 
-  function handleRadioSelect(selectedAnswer) {
+  function handleRadioSelect(answerIdx) {
     onChange({
       ...value,
-      correctAnswer: selectedAnswer,
+      correctIndex: answerIdx,
     })
   }
 
@@ -52,14 +49,17 @@ export default function QuestionEditor({
 
   function handleRemoveAnswer(answerIdx) {
     if (answers.length <= 2) return
-    const removedText = answers[answerIdx]
     const nextAnswers = answers.filter((_, idx) => idx !== answerIdx)
-    const isRemovedCorrect = correctAnswer === removedText
+
+    // Options after the removed one move up; removing the correct one clears the choice.
+    let nextCorrect = correctIndex
+    if (answerIdx === correctIndex) nextCorrect = -1
+    else if (answerIdx < correctIndex) nextCorrect = correctIndex - 1
 
     onChange({
       ...value,
       answers: nextAnswers,
-      correctAnswer: isRemovedCorrect ? '' : correctAnswer,
+      correctIndex: nextCorrect,
     })
   }
 
@@ -79,7 +79,7 @@ export default function QuestionEditor({
             className={styles.removeQuestionBtn}
             aria-label={`Remove question ${index + 1}`}
           >
-            Remove Question
+            Remove question
           </button>
         )}
       </div>
@@ -108,7 +108,7 @@ export default function QuestionEditor({
       <div className={styles.answersSection}>
         <div className={styles.answersHeader}>
           <span className={styles.answersTitle}>
-            Answers (2–4 options, choose the correct one) <span className={styles.required}>*</span>
+            Answers (2–4 options, choose the correct&nbsp;one)&nbsp;<span className={styles.required}>*</span>
           </span>
         </div>
 
@@ -126,7 +126,7 @@ export default function QuestionEditor({
 
         <div className={styles.answersList}>
           {answers.map((answer, aIdx) => {
-            const isCorrect = correctAnswer !== '' && correctAnswer === answer
+            const isCorrect = aIdx === correctIndex
             const answerInputId = `q-${index}-ans-${aIdx}`
             const radioId = `q-${index}-rad-${aIdx}`
 
@@ -136,10 +136,12 @@ export default function QuestionEditor({
                   type="radio"
                   id={radioId}
                   name={`correct-answer-${index}`}
-                  value={answer}
+                  value={aIdx}
                   checked={isCorrect}
-                  onChange={() => handleRadioSelect(answer)}
+                  onChange={() => handleRadioSelect(aIdx)}
                   className={styles.radioInput}
+                  aria-invalid={errors.correctAnswer ? true : undefined}
+                  aria-describedby={errors.correctAnswer ? correctErrorId : undefined}
                   aria-label={`Mark option ${aIdx + 1} as correct answer`}
                 />
                 <label htmlFor={answerInputId} className={styles.srOnly}>
@@ -151,6 +153,8 @@ export default function QuestionEditor({
                   value={answer}
                   onChange={(e) => handleAnswerTextChange(aIdx, e.target.value)}
                   placeholder={`Option ${aIdx + 1}`}
+                  aria-invalid={errors.answers ? true : undefined}
+                  aria-describedby={errors.answers ? answersErrorId : undefined}
                   className={`${styles.answerInput} ${isCorrect ? styles.correctInput : ''}`}
                 />
                 {answers.length > 2 && (

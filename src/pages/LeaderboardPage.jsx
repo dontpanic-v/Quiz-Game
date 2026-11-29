@@ -5,6 +5,7 @@
 import { useState, useMemo } from 'react'
 import { DIFFICULTIES, ROUTES } from '../siteConfig.js'
 import { useSettings } from '../hooks/useSettings.js'
+import { moveWithArrows } from '../utils/arrowKeys.js'
 import ScoreTable from '../components/Leaderboard/ScoreTable.jsx'
 import BackButton from '../components/Layout/BackButton.jsx'
 import ConfirmDialog from '../components/Layout/ConfirmDialog.jsx'
@@ -72,23 +73,15 @@ export default function LeaderboardPage() {
               Compare past games and see your top scores.
             </p>
           </div>
-          {history.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setConfirmClear(true)}
-              className={styles.clearBtn}
-            >
-              Clear history
-            </button>
-          )}
         </div>
 
         {/* Filter Tabs */}
-        <div className={styles.tabs} role="tablist" aria-label="Difficulty filter">
+        <div className={styles.tabs} role="tablist" aria-label="Difficulty filter" onKeyDown={moveWithArrows}>
           <button
             type="button"
             role="tab"
             aria-selected={activeFilter === 'all'}
+            tabIndex={activeFilter === 'all' ? 0 : -1}
             onClick={() => setActiveFilter('all')}
             className={`${styles.tab} ${activeFilter === 'all' ? styles.activeTab : ''}`}
           >
@@ -100,6 +93,7 @@ export default function LeaderboardPage() {
               type="button"
               role="tab"
               aria-selected={activeFilter === diff}
+              tabIndex={activeFilter === diff ? 0 : -1}
               onClick={() => setActiveFilter(diff)}
               className={`${styles.tab} ${activeFilter === diff ? styles.activeTab : ''}`}
             >
@@ -113,22 +107,36 @@ export default function LeaderboardPage() {
       {filteredAndSortedResults.length > 0 && (
         <section className={styles.summaryBar} aria-label="Statistics overview">
           <div className={styles.summaryItem}>
-            <span className={styles.summaryLabel}>Games Played</span>
+            <span className={styles.summaryLabel}>Games played</span>
             <span className={styles.summaryValue}>{stats.gamesPlayed}</span>
           </div>
           <div className={styles.summaryItem}>
-            <span className={styles.summaryLabel}>Average Score</span>
+            <span className={styles.summaryLabel}>Average score</span>
             <span className={styles.summaryValue}>{stats.averagePct}%</span>
           </div>
           <div className={styles.summaryItem}>
-            <span className={styles.summaryLabel}>Best Score</span>
+            <span className={styles.summaryLabel}>Best score</span>
             <span className={styles.summaryValue}>{stats.bestPct}%</span>
           </div>
         </section>
       )}
 
       {/* Results Table */}
-      <ScoreTable results={filteredAndSortedResults} />
+      <ScoreTable
+        results={filteredAndSortedResults}
+        emptyText={history.length > 0 ? `No ${activeFilter} games yet.` : undefined}
+      />
+
+      {/* Deletes everything, so it comes last and out of the way. */}
+      {history.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setConfirmClear(true)}
+          className={styles.clearBtn}
+        >
+          Clear history
+        </button>
+      )}
 
       <ConfirmDialog
         open={confirmClear}

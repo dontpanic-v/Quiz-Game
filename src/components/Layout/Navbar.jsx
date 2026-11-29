@@ -13,12 +13,13 @@
  * BEHAVIOR
  *   - App name on the left, links to Home, My Quizzes, Leaderboard, Settings
  *   - Active link is highlighted
- *   - Under 640px links collapse behind a menu button; menu closes after a click
+ *   - Up to 640px links collapse behind a menu button; the menu opens over the page and
+ *     closes after a page change, a tap outside, or Escape (focus returns to the button)
  *   - While a quiz is playing, a link click calls requestLeave(to) instead of navigating;
  *     QuizPage then shows the "Leave this quiz?" dialog
  */
-import { useState } from 'react'
-import { Link, NavLink } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { APP_NAME, ROUTES } from '../../siteConfig.js'
 import { Menu, X } from 'lucide-react'
 import { useQuiz } from '../../hooks/useQuiz.js'
@@ -33,11 +34,45 @@ const LINKS = [
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false)
+  // Close the menu on every page change, including the browser's Back button.
+  const { key: locationKey } = useLocation()
+  const [prevLocationKey, setPrevLocationKey] = useState(locationKey)
+  if (locationKey !== prevLocationKey) {
+    setPrevLocationKey(locationKey)
+    setIsOpen(false)
+  }
+
+  const headerRef = useRef(null)
+  const menuBtnRef = useRef(null)
   const { status, requestLeave } = useQuiz()
+
+  useEffect(() => {
+    if (!isOpen) return
+
+    function handlePointerDown(event) {
+      if (!headerRef.current?.contains(event.target)) setIsOpen(false)
+    }
+
+    function handleKeyDown(event) {
+      if (event.key !== 'Escape') return
+      setIsOpen(false)
+      menuBtnRef.current?.focus()
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isOpen])
 
   // Runs on every link click. Mid-game, hold the navigation and let QuizPage ask
   // "Leave this quiz?" (the same dialog as its own Leave button, with the timer paused).
   function handleNavigate(event, to) {
+    // Opening in a new tab or window does not leave the game.
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return
+
     setIsOpen(false)
     if (status === 'playing') {
       event.preventDefault()
@@ -50,7 +85,7 @@ export default function Navbar() {
   }
 
   return (
-    <header className={styles.navbarWrapper}>
+    <header ref={headerRef} className={styles.navbarWrapper}>
       <nav className={styles.navbar} aria-label="Main">
         <Link
           to={ROUTES.home}
@@ -76,6 +111,7 @@ export default function Navbar() {
 
         <div className={styles.actions}>
           <button
+            ref={menuBtnRef}
             type="button"
             onClick={() => setIsOpen((prev) => !prev)}
             className={`${styles.iconBtn} ${styles.menuBtn}`}

@@ -2,23 +2,38 @@
  * CreateQuizPage — Form to create or edit custom quizzes.
  * ROUTE: /create (new quiz) & /create/:quizId (edit mode)
  */
-import { useState, useRef } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBlocker, useParams, useNavigate, Link } from 'react-router-dom'
 import { DIFFICULTIES, ROUTES } from '../siteConfig.js'
 import { useQuizLibrary } from '../hooks/useQuizLibrary.js'
 import QuestionEditor from '../components/QuizBuilder/QuestionEditor.jsx'
+import { createId } from '../utils/createId.js'
+import { moveWithArrows } from '../utils/arrowKeys.js'
 import { Plus } from 'lucide-react'
 import BackButton from '../components/Layout/BackButton.jsx'
 import ConfirmDialog from '../components/Layout/ConfirmDialog.jsx'
 import styles from './CreateQuizPage.module.css'
 
+// While editing, the correct answer is remembered by its position (-1 = not chosen yet).
+// Its text would not do: two options can hold the same text for a moment while typing.
 function createEmptyQuestion() {
   return {
-    id: crypto.randomUUID(),
+    id: createId(),
     question: '',
     answers: ['', '', '', ''],
-    correctAnswer: '',
+    correctIndex: -1,
   }
+}
+
+function toFormQuestions(quiz) {
+  if (!quiz?.questions?.length) return [createEmptyQuestion()]
+
+  return quiz.questions.map((q) => ({
+    id: q.id || createId(),
+    question: q.question,
+    answers: [...q.answers],
+    correctIndex: q.answers.indexOf(q.correctAnswer),
+  }))
 }
 
 export default function CreateQuizPage() {
@@ -31,49 +46,51 @@ export default function CreateQuizPage() {
   const notFound = isEditMode && !existing
 
   const [isDirty, setIsDirty] = useState(false)
-  const [confirmDiscard, setConfirmDiscard] = useState(false)
 
   // Form state initialized with existing quiz or blank defaults
   const [title, setTitle] = useState(() => existing?.title || '')
   const [description, setDescription] = useState(() => existing?.description || '')
   const [difficulty, setDifficulty] = useState(() => existing?.difficulty || 'easy')
-  const [questions, setQuestions] = useState(() =>
-    existing?.questions?.length
-      ? existing.questions.map((q) => ({
-          id: q.id || crypto.randomUUID(),
-          question: q.question,
-          answers: [...q.answers],
-          correctAnswer: q.correctAnswer,
-        }))
-      : [createEmptyQuestion()]
-  )
+  const [questions, setQuestions] = useState(() => toFormQuestions(existing))
   const [errors, setErrors] = useState({})
+  const [questionToRemove, setQuestionToRemove] = useState(null) // index, while asking
 
   // Track previous quizId to reset form if the route param changes
   const [prevQuizId, setPrevQuizId] = useState(quizId)
   if (quizId !== prevQuizId) {
     setPrevQuizId(quizId)
-    if (existing) {
-      setTitle(existing.title || '')
-      setDescription(existing.description || '')
-      setDifficulty(existing.difficulty || 'easy')
-      setQuestions(
-        existing.questions?.length
-          ? existing.questions.map((q) => ({
-              id: q.id || crypto.randomUUID(),
-              question: q.question,
-              answers: [...q.answers],
-              correctAnswer: q.correctAnswer,
-            }))
-          : [createEmptyQuestion()]
-      )
-    } else {
-      setTitle('')
-      setDescription('')
-      setDifficulty('easy')
-      setQuestions([createEmptyQuestion()])
-    }
+    setTitle(existing?.title || '')
+    setDescription(existing?.description || '')
+    setDifficulty(existing?.difficulty || 'easy')
+    setQuestions(toFormQuestions(existing))
+    setIsDirty(false)
+    setErrors({})
   }
+
+  // Unsaved edits: ask before leaving by any link, button or the browser's Back button.
+  const hasUnsavedWork = isDirty && !notFound
+  const isSavedRef = useRef(false)
+  const shouldBlock = useCallback(
+    ({ currentLocation, nextLocation }) =>
+      hasUnsavedWork &&
+      !isSavedRef.current &&
+      currentLocation.pathname !== nextLocation.pathname,
+    [hasUnsavedWork],
+  )
+  const blocker = useBlocker(shouldBlock)
+
+  // Closing or reloading the tab: let the browser show its own warning.
+  useEffect(() => {
+    if (!hasUnsavedWork) return
+
+    function handleBeforeUnload(event) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [hasUnsavedWork])
 
   // Form container ref to scroll first invalid field into view
   const formRef = useRef(null)
@@ -86,6 +103,8 @@ export default function CreateQuizPage() {
       next[index] = nextQuestion
       return next
     })
+    // Being fixed: its messages come back on the next save if something is still wrong.
+    setErrors((prev) => ({ ...prev, questions: { ...prev.questions, [index]: undefined } }))
   }
 
   function handleAddQuestion() {
@@ -98,6 +117,27 @@ export default function CreateQuizPage() {
     if (questions.length <= 1) return
     setIsDirty(true)
     setQuestions((prev) => prev.filter((_, idx) => idx !== index))
+    // Later questions move up by one, and so do their messages.
+    setErrors((prev) => ({
+      ...prev,
+      questions: Object.fromEntries(
+        Object.entries(prev.questions ?? {})
+          .filter(([idx]) => Number(idx) !== index)
+          .map(([idx, errs]) => [Number(idx) > index ? Number(idx) - 1 : Number(idx), errs]),
+      ),
+    }))
+  }
+
+  // An empty question goes at once; one with text in it asks first.
+  function handleAskRemove(index) {
+    const { question, answers } = questions[index]
+    if ([question, ...answers].some((text) => text.trim())) setQuestionToRemove(index)
+    else handleRemoveQuestion(index)
+  }
+
+  function handleConfirmRemove() {
+    handleRemoveQuestion(questionToRemove)
+    setQuestionToRemove(null)
   }
 
   function validateForm() {
@@ -138,12 +178,12 @@ export default function CreateQuizPage() {
         hasError = true
       }
 
-      // Check correct answer selected and matches one of the answers
-      if (!q.correctAnswer || !q.correctAnswer.trim()) {
+      // Check a correct answer is marked and is not an empty option
+      if (q.correctIndex === -1) {
         qErrs.correctAnswer = 'Please mark the correct answer'
         hasError = true
-      } else if (!nonEmptyAnswers.includes(q.correctAnswer.trim())) {
-        qErrs.correctAnswer = 'Marked correct answer must match one of the non-empty options'
+      } else if (!q.answers[q.correctIndex]?.trim()) {
+        qErrs.correctAnswer = 'The option marked as correct is empty'
         hasError = true
       }
 
@@ -178,10 +218,10 @@ export default function CreateQuizPage() {
     const cleanedQuestions = questions.map((q) => {
       const validAnswers = q.answers.map((a) => a.trim()).filter(Boolean)
       return {
-        id: q.id || crypto.randomUUID(),
+        id: q.id || createId(),
         question: q.question.trim(),
         answers: validAnswers,
-        correctAnswer: q.correctAnswer.trim(),
+        correctAnswer: q.answers[q.correctIndex].trim(),
       }
     })
 
@@ -198,15 +238,12 @@ export default function CreateQuizPage() {
       createQuiz(payload)
     }
 
+    isSavedRef.current = true
     navigate(ROUTES.myQuizzes)
   }
 
-  // Leaving with unsaved edits asks first; with nothing changed it just goes back.
+  // With unsaved edits the blocker asks first; with nothing changed this just goes back.
   function handleCancel() {
-    if (isDirty) {
-      setConfirmDiscard(true)
-      return
-    }
     navigate(ROUTES.myQuizzes)
   }
 
@@ -239,7 +276,7 @@ export default function CreateQuizPage() {
         {/* Title */}
         <div className={styles.fieldGroup}>
           <label htmlFor="quiz-title-input" className={styles.label}>
-            Quiz Title <span className={styles.required}>*</span>
+            Quiz title <span className={styles.required}>*</span>
           </label>
           <input
             id="quiz-title-input"
@@ -249,6 +286,7 @@ export default function CreateQuizPage() {
             onChange={(e) => {
               setIsDirty(true)
               setTitle(e.target.value)
+              setErrors((prev) => ({ ...prev, title: undefined }))
             }}
             placeholder="e.g. JavaScript Fundamentals"
             className={`${styles.textInput} ${errors.title ? styles.inputError : ''}`}
@@ -270,7 +308,7 @@ export default function CreateQuizPage() {
         {/* Description */}
         <div className={styles.fieldGroup}>
           <label htmlFor="quiz-desc-input" className={styles.label}>
-            Description (Optional)
+            Description (optional)
           </label>
           <textarea
             id="quiz-desc-input"
@@ -288,7 +326,7 @@ export default function CreateQuizPage() {
         {/* Difficulty */}
         <div className={styles.fieldGroup}>
           <span className={styles.label}>Difficulty</span>
-          <div className={styles.difficultyGroup} role="radiogroup" aria-label="Difficulty level">
+          <div className={styles.difficultyGroup} role="radiogroup" aria-label="Difficulty level" onKeyDown={moveWithArrows}>
             {DIFFICULTIES.map((diff) => {
               const isSelected = difficulty === diff
               return (
@@ -297,6 +335,7 @@ export default function CreateQuizPage() {
                   type="button"
                   role="radio"
                   aria-checked={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
                   onClick={() => {
                     setIsDirty(true)
                     setDifficulty(diff)
@@ -316,15 +355,6 @@ export default function CreateQuizPage() {
             <h2 className={styles.sectionHeading}>
               Questions ({questions.length}/50)
             </h2>
-            {questions.length < 50 && (
-              <button
-                type="button"
-                onClick={handleAddQuestion}
-                className={styles.addQuestionBtn}
-              >
-                <Plus size={18} aria-hidden="true" /> Add Question
-              </button>
-            )}
           </div>
 
           <div className={styles.questionList}>
@@ -335,7 +365,7 @@ export default function CreateQuizPage() {
                 value={q}
                 errors={errors.questions?.[idx] || {}}
                 onChange={(nextVal) => handleQuestionChange(idx, nextVal)}
-                onRemove={() => handleRemoveQuestion(idx)}
+                onRemove={() => handleAskRemove(idx)}
                 canRemove={questions.length > 1}
               />
             ))}
@@ -347,7 +377,7 @@ export default function CreateQuizPage() {
               onClick={handleAddQuestion}
               className={styles.bottomAddQuestionBtn}
             >
-              <Plus size={18} aria-hidden="true" /> Add Question
+              <Plus size={18} aria-hidden="true" /> Add question
             </button>
           )}
         </div>
@@ -362,13 +392,13 @@ export default function CreateQuizPage() {
             Cancel
           </button>
           <button type="submit" className={styles.saveBtn}>
-            {isEditMode ? 'Update Quiz' : 'Save Quiz'}
+            {isEditMode ? 'Update quiz' : 'Save quiz'}
           </button>
         </div>
       </form>
 
       <ConfirmDialog
-        open={confirmDiscard}
+        open={blocker.state === 'blocked'}
         title="Discard your changes?"
         message={
           isEditMode
@@ -377,8 +407,18 @@ export default function CreateQuizPage() {
         }
         confirmLabel="Discard changes"
         cancelLabel="Keep editing"
-        onConfirm={() => navigate(ROUTES.myQuizzes)}
-        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() => blocker.proceed?.()}
+        onCancel={() => blocker.reset?.()}
+      />
+
+      <ConfirmDialog
+        open={questionToRemove !== null}
+        title={`Remove question ${(questionToRemove ?? 0) + 1}?`}
+        message="Its text and answers will be removed from this quiz."
+        confirmLabel="Remove question"
+        cancelLabel="Keep question"
+        onConfirm={handleConfirmRemove}
+        onCancel={() => setQuestionToRemove(null)}
       />
     </div>
   )

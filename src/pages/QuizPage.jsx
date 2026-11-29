@@ -1,5 +1,5 @@
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useEffectEvent, useRef } from "react";
 import { useSearchParams, useNavigate, Link } from "react-router-dom";
 
 import { useSettings } from "../hooks/useSettings.js";
@@ -68,6 +68,9 @@ export default function QuizPage() {
   const [revealed, setRevealed] = useState(false);
 
   const answeredRef = useRef(false);
+  const questionRef = useRef(null);
+  const nextButtonRef = useRef(null);
+  const focusQuestionRef = useRef(false);
 
   const difficulty = currentQuestion?.difficulty || settings.difficulty;
 
@@ -93,14 +96,22 @@ export default function QuizPage() {
     submitAnswer(null);
   }
 
+  // The settings and quizzes as they are when a game starts. Read through an effect event,
+  // so a change made later in another tab does not restart the game being played.
+  const readSetup = useEffectEvent(() => ({ settings, getQuiz }));
+
   useEffect(() => {
     let ignore = false;
+
+    const setup = readSetup();
 
     // Delay loading so StrictMode can cancel its first effect.
     const timeout = setTimeout(async () => {
       setLoading(true);
       setError("");
       setNotFound(false);
+
+      const { settings, getQuiz } = setup;
 
       try {
         let questions;
@@ -183,7 +194,7 @@ export default function QuizPage() {
       ignore = true;
       clearTimeout(timeout);
     };
-  }, [setId, getQuiz, settings, startQuiz]);
+  }, [setId, startQuiz]);
 
   // Start a fresh timer when a question becomes active.
   useEffect(() => {
@@ -196,9 +207,26 @@ export default function QuizPage() {
 
   useEffect(() => {
     if (!loading && !error && status === "finished") {
-      navigate(ROUTES.results);
+      // Replace: Back from the results must not land here and start a new game.
+      navigate(ROUTES.results, { replace: true });
     }
   }, [status, loading, error, navigate]);
+
+  // Answering disables the option that has focus, so keyboard focus moves to Next. After a
+  // time-out it moves to the question instead: an Enter meant for an option must not skip on.
+  useEffect(() => {
+    if (!revealed) return;
+    const target = selected === null ? questionRef : nextButtonRef;
+    target.current?.focus({ preventScroll: true });
+  }, [revealed, selected]);
+
+  // After Next: start reading at the top, with focus on the new question.
+  useEffect(() => {
+    if (!focusQuestionRef.current) return;
+    focusQuestionRef.current = false;
+    window.scrollTo(0, 0);
+    questionRef.current?.focus({ preventScroll: true });
+  }, [currentIndex]);
 
   // Pause the clock while the "Leave this quiz?" dialog is open, so deciding is free.
   const pausedForLeaveRef = useRef(false);
@@ -258,6 +286,8 @@ export default function QuizPage() {
     setSelected(null);
     setRevealed(false);
 
+    focusQuestionRef.current = true;
+
     reset();
     nextQuestion();
   }
@@ -314,6 +344,7 @@ export default function QuizPage() {
 
       <QuestionCard
         question={currentQuestion}
+        questionRef={questionRef}
         selected={selected}
         revealed={revealed}
         onSelect={handleSelect}
@@ -322,9 +353,14 @@ export default function QuizPage() {
       {revealed && (
         <div className={styles.actions}>
           <button
+            ref={nextButtonRef}
             type="button"
             className={`button ${styles.nextButton}`}
             onClick={handleNext}
+            onKeyDown={(event) => {
+              // Enter still held down from answering must not skip the feedback.
+              if (event.repeat) event.preventDefault();
+            }}
           >
             {currentIndex + 1 === total ? "See results" : "Next"}
           </button>

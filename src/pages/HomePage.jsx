@@ -11,11 +11,14 @@ import styles from './HomePage.module.css'
 export default function HomePage() {
   const navigate = useNavigate()
   const { settings, updateSettings } = useSettings()
+  const playerName = settings.playerName.trim()
   const [nameInput, setNameInput] = useState('')
+  const [nameError, setNameError] = useState(false)
 
   function handleSaveName(e) {
     e.preventDefault()
     const trimmed = nameInput.trim()
+    setNameError(!trimmed)
     if (trimmed) {
       updateSettings({ playerName: trimmed })
     }
@@ -31,55 +34,9 @@ export default function HomePage() {
       <header className={styles.hero}>
         <h1 className={styles.title}>{APP_NAME}</h1>
         <p className={styles.tagline}>
-          Test your knowledge. Pick a level. Beat your best.
+          Test your knowledge. Pick&nbsp;a&nbsp;level. Beat&nbsp;your&nbsp;best.
         </p>
       </header>
-
-      <section className={styles.profileSection}>
-        {settings.playerName ? (
-          <div className={styles.greetingBox}>
-            <p className={styles.greeting}>
-              Welcome back, <strong>{settings.playerName}</strong>!
-            </p>
-            <Link to={ROUTES.settings} className={styles.changeLink}>
-              Change name
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={handleSaveName} className={styles.nameForm}>
-            <label htmlFor="player-name-input" className={styles.nameLabel}>
-              Enter your player name:
-            </label>
-            <div className={styles.nameRow}>
-              <input
-                id="player-name-input"
-                type="text"
-                maxLength={20}
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                placeholder="e.g. Alex"
-                className={styles.nameInput}
-                required
-              />
-              <button type="submit" className={styles.saveNameBtn}>
-                Save
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-
-      <section className={styles.setupCard}>
-        <div className={styles.setupInfo}>
-          <span className={styles.setupLabel}>Current Setup:</span>
-          <span className={styles.chip}>
-            {sourceLabel} · {difficultyLabel} · {settings.amount} questions
-          </span>
-        </div>
-        <Link to={ROUTES.settings} className={styles.setupChangeLink}>
-          Change
-        </Link>
-      </section>
 
       <div className={styles.actionGroup}>
         <button
@@ -87,7 +44,7 @@ export default function HomePage() {
           onClick={() => navigate(ROUTES.quiz)}
           className={styles.primaryBtn}
         >
-          Start Quiz
+          Start quiz
         </button>
 
         <div className={styles.secondaryGroup}>
@@ -99,6 +56,65 @@ export default function HomePage() {
           </Link>
         </div>
       </div>
+
+      <section className={styles.details} aria-label="Your game">
+        <div className={styles.row}>
+        {playerName ? (
+          <>
+            <p className={styles.greeting}>
+              Welcome back, <strong>{playerName}</strong>!
+            </p>
+            <Link to={ROUTES.settings} className={styles.changeLink}>
+              Change name
+            </Link>
+          </>
+        ) : (
+          <form onSubmit={handleSaveName} className={styles.nameForm}>
+            <label htmlFor="player-name-input" className={styles.nameLabel}>
+              Enter your player name
+            </label>
+            <div className={styles.nameRow}>
+              <input
+                id="player-name-input"
+                type="text"
+                maxLength={20}
+                value={nameInput}
+                onChange={(e) => {
+                  setNameInput(e.target.value)
+                  setNameError(false)
+                }}
+                aria-invalid={nameError}
+                aria-describedby={nameError ? 'player-name-error' : undefined}
+                placeholder="e.g. Alex"
+                className={styles.nameInput}
+                required
+              />
+              <button type="submit" className={styles.saveNameBtn}>
+                Save
+              </button>
+            </div>
+            {nameError && (
+              <p id="player-name-error" role="alert" className={styles.nameError}>
+                Enter at least one letter or number.
+              </p>
+            )}
+          </form>
+        )}
+        </div>
+
+        <div className={styles.row}>
+          <p className={styles.setup}>
+            {sourceLabel}, {difficultyLabel.toLowerCase()}, {settings.amount}&nbsp;questions
+          </p>
+          <Link
+            to={ROUTES.settings}
+            className={styles.changeLink}
+            aria-label="Change quiz settings"
+          >
+            Change
+          </Link>
+        </div>
+      </section>
     </div>
   )
 }
