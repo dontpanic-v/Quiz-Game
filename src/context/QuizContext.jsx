@@ -29,7 +29,7 @@
  *   nextQuestion     () => void   index + 1, or status 'finished' after the last question
  *   resetQuiz        () => void   back to empty + 'idle'
  *   abandonQuiz      () => void   if a game is 'playing', stop it ('idle'); otherwise no-op.
- *                      Used when the quiz page closes mid-game (e.g. browser Back).
+ *                      Used when the quiz page closes mid-game.
  *   leaveTarget      string | null   path the player asked to go to mid-game; while set,
  *                      QuizPage shows the "Leave this quiz?" dialog and pauses the timer
  *   requestLeave     (to: string) => void   ask to leave the game for `to`
@@ -40,8 +40,20 @@
  */
 import { useCallback, useMemo, useState } from 'react'
 import { QuizContext } from './quizContextObject.js'
+import { createId } from '../utils/createId.js'
 
 const EMPTY_META = { title: '', setId: null }
+
+// Answers are matched to questions by id. Damaged saved quizzes can have missing or repeated
+// ids, which would make a new question look already answered, so those get a fresh id.
+function withUniqueIds(questions) {
+  const seen = new Set()
+  return questions.map((question) => {
+    const id = question.id && !seen.has(question.id) ? question.id : createId()
+    seen.add(id)
+    return id === question.id ? question : { ...question, id }
+  })
+}
 
 export function QuizProvider({ children }) {
   const [questions, setQuestions] = useState([])
@@ -57,7 +69,7 @@ export function QuizProvider({ children }) {
   const total = questions.length
 
   const startQuiz = useCallback((newQuestions, meta = {}) => {
-    setQuestions(newQuestions)
+    setQuestions(withUniqueIds(newQuestions))
     setCurrentIndex(0)
     setAnswers([])
     setQuizMeta({ ...EMPTY_META, ...meta })

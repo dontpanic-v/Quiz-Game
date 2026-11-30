@@ -46,12 +46,29 @@
   color: var(--danger);
 }
 
-.error h2 {
-  margin-bottom: 12px;
+.error h1 {
+  margin: 0 0 12px;
+  font-size: 24px;
 }
 
 .error p {
   margin-bottom: 20px;
+}
+
+.errorActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.settingsLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-h);
+  font-weight: 600;
 }
 
 @keyframes spin {

@@ -128,7 +128,7 @@ export default function ResultsPage() {
           className={styles.secondaryButton}
           onClick={handleChangeSettings}
         >
-          Change settings
+          {quizMeta.setId !== null ? "My Quizzes" : "Change settings"}
         </button>
 
         <button

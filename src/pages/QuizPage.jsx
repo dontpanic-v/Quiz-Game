@@ -1,6 +1,6 @@
 
-import { useState, useEffect, useEffectEvent, useRef } from "react";
-import { useSearchParams, useNavigate, Link } from "react-router-dom";
+import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
+import { useBlocker, useSearchParams, useNavigate, Link } from "react-router-dom";
 
 import { useSettings } from "../hooks/useSettings.js";
 import { useQuiz } from "../hooks/useQuiz.js";
@@ -196,6 +196,15 @@ export default function QuizPage() {
     };
   }, [setId, startQuiz]);
 
+  // The browser's Back and Forward buttons ask before ending a game, like every other way out.
+  const isLeavingRef = useRef(false);
+  const shouldBlock = useCallback(
+    () => status === "playing" && !isLeavingRef.current,
+    [status],
+  );
+  const blocker = useBlocker(shouldBlock);
+  const isAskingToLeave = leaveTarget !== null || blocker.state === "blocked";
+
   // Start a fresh timer when a question becomes active.
   useEffect(() => {
     if (!loading && !error && currentQuestion) {
@@ -232,16 +241,16 @@ export default function QuizPage() {
   const pausedForLeaveRef = useRef(false);
 
   useEffect(() => {
-    if (leaveTarget && isRunning) {
+    if (isAskingToLeave && isRunning) {
       pausedForLeaveRef.current = true;
       stop();
-    } else if (!leaveTarget && pausedForLeaveRef.current) {
+    } else if (!isAskingToLeave && pausedForLeaveRef.current) {
       pausedForLeaveRef.current = false;
       start();
     }
-  }, [leaveTarget, isRunning, start, stop]);
+  }, [isAskingToLeave, isRunning, start, stop]);
 
-  // Leaving the page mid-game any other way (e.g. the browser Back button) ends the game.
+  // However this page closes mid-game, the game ends with it.
   useEffect(() => () => abandonQuiz(), [abandonQuiz]);
 
   // Closing or reloading the tab mid-game: let the browser show its own warning.
@@ -262,8 +271,16 @@ export default function QuizPage() {
 
   function handleConfirmLeave() {
     const to = leaveTarget ?? exitPath;
+    isLeavingRef.current = true;
     resetQuiz();
-    navigate(to);
+    // Back or Forward was pressed: let it continue to where it was going.
+    if (blocker.state === "blocked") blocker.proceed();
+    else navigate(to);
+  }
+
+  function handleCancelLeave() {
+    cancelLeave();
+    if (blocker.state === "blocked") blocker.reset();
   }
 
   function handleSelect(answer) {
@@ -304,22 +321,28 @@ export default function QuizPage() {
   if (error) {
     return (
       <div className={styles.error} role="alert">
-        <h2>{notFound ? "Quiz not found" : "Unable to load quiz"}</h2>
+        <h1>{notFound ? "Quiz not found" : "Unable to load quiz"}</h1>
 
         {!notFound && <p>{error}</p>}
 
-        {notFound ? (
+        {/* Trying again cannot fix a custom quiz: it is already on this device. */}
+        {setId !== null ? (
           <Link to={ROUTES.myQuizzes} className="button">
             My Quizzes
           </Link>
         ) : (
-          <button
-            type="button"
-            className="button"
-            onClick={() => window.location.reload()}
-          >
-            Try again
-          </button>
+          <div className={styles.errorActions}>
+            <button
+              type="button"
+              className="button"
+              onClick={() => window.location.reload()}
+            >
+              Try again
+            </button>
+            <Link to={ROUTES.settings} className={styles.settingsLink}>
+              Change settings
+            </Link>
+          </div>
         )}
       </div>
     );
@@ -368,7 +391,7 @@ export default function QuizPage() {
       )}
 
       <ConfirmDialog
-        open={leaveTarget !== null}
+        open={isAskingToLeave}
         title="Leave this quiz?"
         message={
           answeredCount === 0
@@ -378,7 +401,7 @@ export default function QuizPage() {
         confirmLabel="Leave quiz"
         cancelLabel="Keep playing"
         onConfirm={handleConfirmLeave}
-        onCancel={cancelLeave}
+        onCancel={handleCancelLeave}
       />
     </div>
   );
