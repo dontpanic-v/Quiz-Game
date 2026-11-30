@@ -246,6 +246,8 @@ function isText(value) {
 }
 
 // Saved quizzes can be damaged. Anything that could not be shown or played is left out.
+// Only for reading: changes are made to the saved list itself, so changing one quiz never
+// deletes the damaged parts of another.
 function cleanQuizzes(saved) {
   if (!Array.isArray(saved)) return []
 
@@ -297,7 +299,7 @@ export function QuizLibraryProvider({ children }) {
         updatedAt: now,
       }
 
-      setQuizzes((prev) => [newQuiz, ...cleanQuizzes(prev)])
+      setQuizzes((prev) => [newQuiz, ...prev])
       return newId
     },
     [setQuizzes]
@@ -307,8 +309,8 @@ export function QuizLibraryProvider({ children }) {
     (id, changes) => {
       const now = new Date().toISOString()
       setQuizzes((prev) => {
-        return cleanQuizzes(prev).map((quiz) => {
-          if (quiz.id === id) {
+        return prev.map((quiz) => {
+          if (quiz?.id === id) {
             return {
               ...quiz,
               ...changes,
@@ -325,7 +327,7 @@ export function QuizLibraryProvider({ children }) {
   const deleteQuiz = useCallback(
     (id) => {
       setQuizzes((prev) => {
-        return cleanQuizzes(prev).filter((quiz) => quiz.id !== id)
+        return prev.filter((quiz) => quiz?.id !== id)
       })
     },
     [setQuizzes]

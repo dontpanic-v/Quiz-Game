@@ -3,6 +3,7 @@
  * EXPORT: export function useLocalStorage(key, initialValue) -> [value, setValue]
  */
 import { useState, useEffect } from 'react'
+import { reportSave } from '../utils/saveStatus.js'
 
 // Saved values can be damaged or come from another version of the app. Only a value of the
 // same kind as `initialValue` is accepted; saved objects are completed with its defaults.
@@ -22,6 +23,18 @@ function readSaved(item, initialValue) {
   }
 }
 
+// Whether a saved item can be used: readable, and of the same kind as `initialValue`.
+function isUsable(item, initialValue) {
+  try {
+    const parsed = JSON.parse(item)
+    if (Array.isArray(initialValue)) return Array.isArray(parsed)
+    if (typeof initialValue !== 'object' || initialValue === null) return true
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+  } catch {
+    return false
+  }
+}
+
 export function useLocalStorage(key, initialValue) {
   const [value, setValue] = useState(() => {
     try {
@@ -35,12 +48,19 @@ export function useLocalStorage(key, initialValue) {
   useEffect(() => {
     try {
       if (typeof window !== 'undefined') {
+        // Damaged data is about to be replaced: keep a copy, so it can still be rescued.
+        const saved = window.localStorage.getItem(key)
+        if (saved !== null && !isUsable(saved, initialValue)) {
+          window.localStorage.setItem(`${key}:backup`, saved)
+        }
         window.localStorage.setItem(key, JSON.stringify(value))
+        reportSave(key, true)
       }
     } catch {
-      // Ignore storage quota / private mode errors
+      // Storage is full or blocked: Layout warns the player.
+      reportSave(key, false)
     }
-  }, [key, value])
+  }, [key, value, initialValue])
 
   useEffect(() => {
     if (typeof window === 'undefined') return

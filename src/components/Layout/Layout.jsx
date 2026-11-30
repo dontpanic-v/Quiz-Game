@@ -16,15 +16,18 @@
  *   - Home is centered vertically, every other page starts at the top
  *   - fills at least the full screen height
  *   - scrolls to top when the route changes
+ *   - warns while changes cannot be saved (storage full or blocked)
  */
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ROUTES } from '../../siteConfig.js'
+import { hasSaveFailed, subscribeToSaves } from '../../utils/saveStatus.js'
 import Navbar from './Navbar.jsx'
 import styles from './Layout.module.css'
 
 export default function Layout() {
   const { pathname } = useLocation()
+  const saveFailed = useSyncExternalStore(subscribeToSaves, hasSaveFailed)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -33,6 +36,12 @@ export default function Layout() {
   return (
     <div className={styles.layout}>
       <Navbar />
+      {saveFailed && (
+        <p role="alert" className={styles.saveWarning}>
+          Your changes could not be saved: this browser&apos;s storage is full or blocked. They
+          will be lost when you close or reload this page.
+        </p>
+      )}
       <main className={pathname === ROUTES.home ? `${styles.main} ${styles.centered}` : styles.main}>
         <Outlet />
       </main>

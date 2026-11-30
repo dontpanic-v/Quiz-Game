@@ -20,6 +20,14 @@
   flex-direction: column;
 }
 
+.saveWarning {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--warning-bg);
+  color: var(--text);
+  text-align: center;
+}
+
 /* Home sits in the middle of the screen (slightly above center). Every other page starts
    at the top, so titles stay in one place between pages and the question does not move
    when the answer feedback appears. */
