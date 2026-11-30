@@ -4,7 +4,8 @@
  */
 import { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { ROUTES, APP_NAME, QUESTION_SOURCES } from '../siteConfig.js'
+import { ROUTES, APP_NAME, DIFFICULTIES, QUESTION_SOURCES } from '../siteConfig.js'
+import { moveWithArrows } from '../utils/arrowKeys.js'
 import { useSettings } from '../hooks/useSettings.js'
 import styles from './HomePage.module.css'
 
@@ -39,6 +40,30 @@ export default function HomePage() {
       </header>
 
       <div className={styles.actionGroup}>
+        <div
+          className={styles.levels}
+          role="radiogroup"
+          aria-label="Difficulty"
+          onKeyDown={moveWithArrows}
+        >
+          {DIFFICULTIES.map((level) => {
+            const isSelected = settings.difficulty === level
+            return (
+              <button
+                key={level}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onClick={() => updateSettings({ difficulty: level })}
+                className={`${styles.level} ${isSelected ? styles.activeLevel : ''}`}
+              >
+                {level.charAt(0).toUpperCase() + level.slice(1)}
+              </button>
+            )
+          })}
+        </div>
+
         <button
           type="button"
           onClick={() => navigate(ROUTES.quiz)}

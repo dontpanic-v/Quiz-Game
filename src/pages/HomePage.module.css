@@ -37,6 +37,38 @@
   gap: 12px;
 }
 
+/* Level for the next game. Quieter than Start quiz, which stays the main action. */
+.levels {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.level {
+  flex: 1;
+  min-height: 44px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.level:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+
+.activeLevel {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
 .primaryBtn {
   display: flex;
   align-items: center;

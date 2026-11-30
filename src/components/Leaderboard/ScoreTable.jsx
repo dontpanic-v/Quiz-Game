@@ -1,6 +1,7 @@
 /**
  * ScoreTable — Presentational table and card list displaying quiz score history.
- * PROPS: { results: Result[], emptyText?: string }
+ * PROPS: { results: Result[], emptyText?, startLabel?, onStart? }
+ * onStart runs just before the empty state's link opens the quiz page.
  */
 import { Link } from 'react-router-dom'
 import { ROUTES } from '../../siteConfig.js'
@@ -8,14 +9,19 @@ import { Trophy } from 'lucide-react'
 import Medal from './Medal.jsx'
 import styles from './ScoreTable.module.css'
 
-export default function ScoreTable({ results = [], emptyText = 'No games yet. Play your first quiz!' }) {
+export default function ScoreTable({
+  results = [],
+  emptyText = 'No games yet. Play your first quiz!',
+  startLabel = 'Start a quiz',
+  onStart,
+}) {
   if (!results || results.length === 0) {
     return (
       <div className={styles.emptyState}>
         <Trophy size={40} className={styles.emptyIcon} aria-hidden="true" />
         <p className={styles.emptyText}>{emptyText}</p>
-        <Link to={ROUTES.quiz} className={styles.playLink}>
-          Start a quiz
+        <Link to={ROUTES.quiz} onClick={onStart} className={styles.playLink}>
+          {startLabel}
         </Link>
       </div>
     )

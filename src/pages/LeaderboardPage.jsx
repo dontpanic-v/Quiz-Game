@@ -12,7 +12,7 @@ import ConfirmDialog from '../components/Layout/ConfirmDialog.jsx'
 import styles from './LeaderboardPage.module.css'
 
 export default function LeaderboardPage() {
-  const { history, clearHistory } = useSettings()
+  const { history, clearHistory, updateSettings } = useSettings()
   const [activeFilter, setActiveFilter] = useState('all')
   const [confirmClear, setConfirmClear] = useState(false)
 
@@ -124,7 +124,12 @@ export default function LeaderboardPage() {
       {/* Results Table */}
       <ScoreTable
         results={filteredAndSortedResults}
-        emptyText={history.length > 0 ? `No ${activeFilter} games yet.` : undefined}
+        emptyText={activeFilter !== 'all' ? `No ${activeFilter} games yet.` : undefined}
+        startLabel={activeFilter !== 'all' ? `Start a quiz on ${activeFilter}` : undefined}
+        // On a level's tab, the game must be played on that level.
+        onStart={
+          activeFilter !== 'all' ? () => updateSettings({ difficulty: activeFilter }) : undefined
+        }
       />
 
       {/* Deletes everything, so it comes last and out of the way. */}
