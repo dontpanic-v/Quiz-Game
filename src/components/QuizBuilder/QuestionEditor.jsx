@@ -70,8 +70,12 @@ export default function QuestionEditor({
 
   return (
     <fieldset className={styles.fieldset}>
+      {/* Only a direct child names the fieldset, so the visible heading is separate. */}
+      <legend className={styles.srOnly}>Question {index + 1}</legend>
       <div className={styles.header}>
-        <legend className={styles.legend}>Question {index + 1}</legend>
+        <span className={styles.legend} aria-hidden="true">
+          Question {index + 1}
+        </span>
         {canRemove && (
           <button
             type="button"

@@ -43,7 +43,11 @@ export default function CreateQuizPage() {
 
   const isEditMode = Boolean(quizId)
   const existing = isEditMode ? getQuiz(quizId) : null
-  const notFound = isEditMode && !existing
+
+  // Decided when the page opens: a quiz deleted later in another tab must not take the form,
+  // and the unsaved work in it, away.
+  const [notFound, setNotFound] = useState(isEditMode && !existing)
+  const wasDeleted = isEditMode && !notFound && !existing
 
   const [isDirty, setIsDirty] = useState(false)
 
@@ -59,6 +63,7 @@ export default function CreateQuizPage() {
   const [prevQuizId, setPrevQuizId] = useState(quizId)
   if (quizId !== prevQuizId) {
     setPrevQuizId(quizId)
+    setNotFound(isEditMode && !existing)
     setTitle(existing?.title || '')
     setDescription(existing?.description || '')
     setDifficulty(existing?.difficulty || 'easy')
@@ -232,7 +237,7 @@ export default function CreateQuizPage() {
       questions: cleanedQuestions,
     }
 
-    if (isEditMode) {
+    if (isEditMode && !wasDeleted) {
       updateQuiz(quizId, payload)
     } else {
       createQuiz(payload)
@@ -250,7 +255,7 @@ export default function CreateQuizPage() {
   if (notFound) {
     return (
       <div className={styles.notFoundContainer}>
-        <h2>Quiz not found</h2>
+        <h1>Quiz not found</h1>
         <p>The quiz you are trying to edit does not exist or has been deleted.</p>
         <Link to={ROUTES.myQuizzes} className={styles.backLink}>
           Back to My Quizzes
@@ -270,6 +275,11 @@ export default function CreateQuizPage() {
         <p className={styles.subtitle}>
           Build a custom multiple-choice quiz set with your own questions and answers.
         </p>
+        {wasDeleted && (
+          <p role="status" className={styles.deletedNote}>
+            This quiz was deleted in another tab. Saving adds it again as a new quiz.
+          </p>
+        )}
       </header>
 
       <form ref={formRef} onSubmit={handleSave} className={styles.form} noValidate>
@@ -392,7 +402,7 @@ export default function CreateQuizPage() {
             Cancel
           </button>
           <button type="submit" className={styles.saveBtn}>
-            {isEditMode ? 'Update quiz' : 'Save quiz'}
+            {isEditMode && !wasDeleted ? 'Update quiz' : 'Save quiz'}
           </button>
         </div>
       </form>

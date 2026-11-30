@@ -55,6 +55,8 @@
 }
 
 .description {
+  /* A long word or link must not widen the card. */
+  overflow-wrap: anywhere;
   margin: 0;
   font-size: 14px;
   color: var(--text);

@@ -5,6 +5,8 @@
  */
 export function moveWithArrows(event) {
   const steps = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }
+  // Alt+Left is the browser's Back; leave shortcuts alone.
+  if (event.altKey || event.ctrlKey || event.metaKey) return
   const step = steps[event.key]
   if (!step) return
 
