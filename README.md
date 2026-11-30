@@ -97,7 +97,7 @@ src/
 ├── index.css            colors and shared styles
 ├── pages/               one component per page
 ├── components/
-│   ├── Layout/          Layout, Navbar, BackButton, ConfirmDialog
+│   ├── Layout/          Layout, Navbar, BackButton, ConfirmDialog, ErrorBoundary
 │   ├── Quiz/            QuestionCard, AnswerOption, ProgressBar, InlineCode
 │   ├── Leaderboard/     ScoreTable, Medal
 │   └── QuizBuilder/     QuestionEditor, QuizSetCard
