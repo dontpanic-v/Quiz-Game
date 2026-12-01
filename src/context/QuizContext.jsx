@@ -26,7 +26,8 @@
  *                      Returns whether the answer was correct.
  *                      null means time ran out (counts as wrong).
  *                      Ignored (returns false) if the current question was already answered.
- *   nextQuestion     () => void   index + 1, or status 'finished' after the last question
+ *   goToQuestion     (index: number) => void   show that question; ignored if out of range
+ *   finishQuiz       () => void   status 'finished'; ignored until every question is answered
  *   resetQuiz        () => void   back to empty + 'idle'
  *   abandonQuiz      () => void   if a game is 'playing', stop it ('idle'); otherwise no-op.
  *                      Used when the quiz page closes mid-game.
@@ -83,22 +84,27 @@ export function QuizProvider({ children }) {
       if (answers.some((a) => a.questionId === currentQuestion.id)) return false
 
       const isCorrect = selected !== null && selected === currentQuestion.correctAnswer
-      setAnswers((prev) => [
-        ...prev,
-        { questionId: currentQuestion.id, selected, isCorrect },
-      ])
+      // Checked again here: a time-out and a click in the same moment are still one answer.
+      setAnswers((prev) =>
+        prev.some((a) => a.questionId === currentQuestion.id)
+          ? prev
+          : [...prev, { questionId: currentQuestion.id, selected, isCorrect }],
+      )
       return isCorrect
     },
     [status, currentQuestion, answers],
   )
 
-  const nextQuestion = useCallback(() => {
-    if (currentIndex + 1 >= questions.length) {
-      setStatus('finished')
-    } else {
-      setCurrentIndex(currentIndex + 1)
-    }
-  }, [currentIndex, questions.length])
+  const goToQuestion = useCallback(
+    (index) => {
+      if (index >= 0 && index < questions.length) setCurrentIndex(index)
+    },
+    [questions.length],
+  )
+
+  const finishQuiz = useCallback(() => {
+    if (status === 'playing' && answers.length === questions.length) setStatus('finished')
+  }, [status, answers.length, questions.length])
 
   const resetQuiz = useCallback(() => {
     setQuestions([])
@@ -129,7 +135,8 @@ export function QuizProvider({ children }) {
       quizMeta,
       startQuiz,
       submitAnswer,
-      nextQuestion,
+      goToQuestion,
+      finishQuiz,
       resetQuiz,
       abandonQuiz,
       leaveTarget,
@@ -147,7 +154,8 @@ export function QuizProvider({ children }) {
       quizMeta,
       startQuiz,
       submitAnswer,
-      nextQuestion,
+      goToQuestion,
+      finishQuiz,
       resetQuiz,
       abandonQuiz,
       leaveTarget,

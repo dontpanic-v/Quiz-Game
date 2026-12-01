@@ -1,6 +1,7 @@
 
 import { useState, useCallback, useEffect, useEffectEvent, useRef } from "react";
 import { useBlocker, useSearchParams, useNavigate, Link } from "react-router-dom";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { useSettings } from "../hooks/useSettings.js";
 import { useQuiz } from "../hooks/useQuiz.js";
@@ -39,6 +40,7 @@ export default function QuizPage() {
   const { settings } = useSettings();
 
   const {
+    questions,
     currentQuestion,
     currentIndex,
     total,
@@ -47,7 +49,8 @@ export default function QuizPage() {
     answers,
     startQuiz,
     submitAnswer,
-    nextQuestion,
+    goToQuestion,
+    finishQuiz,
     resetQuiz,
     abandonQuiz,
     leaveTarget,
@@ -64,35 +67,35 @@ export default function QuizPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notFound, setNotFound] = useState(false);
-  const [selected, setSelected] = useState(null);
-  const [revealed, setRevealed] = useState(false);
 
-  const answeredRef = useRef(false);
   const questionRef = useRef(null);
   const nextButtonRef = useRef(null);
-  const focusQuestionRef = useRef(false);
+  // Where keyboard focus goes after the next change: "next", "question" or "newQuestion".
+  const focusRef = useRef(null);
+  // Milliseconds left on each question the player skipped, so coming back gives no extra
+  // time. Keyed by the question object: a new game has new objects and starts fresh.
+  const timeLeftRef = useRef(new WeakMap());
+
+  // Each answer is kept for the whole game, so an earlier question shows it again.
+  const isAnswered = (question) =>
+    answers.some((a) => a.questionId === question.id);
+  const answer = answers.find((a) => a.questionId === currentQuestion?.id);
+  const revealed = answer !== undefined;
+  const selected = answer?.selected ?? null;
 
   const difficulty = currentQuestion?.difficulty || settings.difficulty;
 
-  const { secondsLeft, isRunning, start, stop, reset } = useTimer(
+  const { secondsLeft, isRunning, start, stop, reset, getRemaining } = useTimer(
     secondsFor(difficulty),
     handleTimeUp,
   );
 
   function handleTimeUp() {
-    if (
-      loading ||
-      error ||
-      !currentQuestion ||
-      answeredRef.current ||
-      status === "finished"
-    ) {
+    if (loading || error || !currentQuestion || revealed || status !== "playing") {
       return;
     }
 
-    answeredRef.current = true;
-    setSelected(null);
-    setRevealed(true);
+    focusRef.current = "question";
     submitAnswer(null);
   }
 
@@ -174,10 +177,6 @@ export default function QuizPage() {
           throw new Error("This quiz has no questions.");
         }
 
-        answeredRef.current = false;
-        setSelected(null);
-        setRevealed(false);
-
         startQuiz(questions, metadata);
       } catch (err) {
         if (!ignore) {
@@ -205,14 +204,15 @@ export default function QuizPage() {
   const blocker = useBlocker(shouldBlock);
   const isAskingToLeave = leaveTarget !== null || blocker.state === "blocked";
 
-  // Start a fresh timer when a question becomes active.
+  // Run the timer on an open question: from the start, or from where it was when the player
+  // moved away. An answered question has no timer.
   useEffect(() => {
-    if (!loading && !error && currentQuestion) {
-      reset();
+    if (!loading && !error && currentQuestion && !revealed) {
+      reset(timeLeftRef.current.get(currentQuestion));
     } else {
       stop();
     }
-  }, [loading, error, currentQuestion, reset, stop]);
+  }, [loading, error, currentQuestion, revealed, reset, stop]);
 
   useEffect(() => {
     if (!loading && !error && status === "finished") {
@@ -223,19 +223,16 @@ export default function QuizPage() {
 
   // Answering disables the option that has focus, so keyboard focus moves to Next. After a
   // time-out it moves to the question instead: an Enter meant for an option must not skip on.
+  // After moving to another question: start reading at the top, with focus on that question.
   useEffect(() => {
-    if (!revealed) return;
-    const target = selected === null ? questionRef : nextButtonRef;
-    target.current?.focus({ preventScroll: true });
-  }, [revealed, selected]);
+    const focus = focusRef.current;
+    if (focus === null) return;
+    focusRef.current = null;
 
-  // After Next: start reading at the top, with focus on the new question.
-  useEffect(() => {
-    if (!focusQuestionRef.current) return;
-    focusQuestionRef.current = false;
-    window.scrollTo(0, 0);
-    questionRef.current?.focus({ preventScroll: true });
-  }, [currentIndex]);
+    if (focus === "newQuestion") window.scrollTo(0, 0);
+    const target = focus === "next" ? nextButtonRef : questionRef;
+    target.current?.focus({ preventScroll: true });
+  }, [currentIndex, answers.length]);
 
   // Pause the clock while the "Leave this quiz?" dialog is open, so deciding is free.
   const pausedForLeaveRef = useRef(false);
@@ -283,30 +280,33 @@ export default function QuizPage() {
     if (blocker.state === "blocked") blocker.reset();
   }
 
-  function handleSelect(answer) {
-    if (answeredRef.current) return;
+  function handleSelect(choice) {
+    if (revealed) return;
 
-    answeredRef.current = true;
-
-    setSelected(answer);
-    setRevealed(true);
+    focusRef.current = "next";
 
     stop();
-    submitAnswer(answer);
+    submitAnswer(choice);
   }
 
-  function handleNext() {
-    if (!revealed) return;
+  function moveTo(index) {
+    if (!revealed) {
+      const timeLeft = getRemaining();
+      timeLeftRef.current.set(currentQuestion, timeLeft);
+      // Moving on in the last instant: the time is up, it cannot be skipped.
+      if (timeLeft === 0) submitAnswer(null);
+    }
 
-    answeredRef.current = false;
+    // Set now, not only in the effect above, so the old time never shows on the new question.
+    const target = questions[index];
+    if (isAnswered(target)) stop();
+    else {
+      const fullTime = secondsFor(target.difficulty || settings.difficulty) * 1000;
+      reset(timeLeftRef.current.get(target) ?? fullTime);
+    }
 
-    setSelected(null);
-    setRevealed(false);
-
-    focusQuestionRef.current = true;
-
-    reset();
-    nextQuestion();
+    focusRef.current = "newQuestion";
+    goToQuestion(index);
   }
 
   if (loading) {
@@ -354,6 +354,20 @@ export default function QuizPage() {
 
   const answeredCount = answers.length;
 
+  // Next goes to the closest open question ahead, then back to the ones that were skipped.
+  const isOpen = (question) => !isAnswered(question);
+  const openAhead = questions.findIndex((q, i) => i > currentIndex && isOpen(q));
+  const nextOpen = openAhead !== -1 ? openAhead : questions.findIndex(isOpen);
+
+  let nextLabel = "Next";
+  if (nextOpen === -1) nextLabel = "See results";
+  else if (nextOpen !== currentIndex + 1) nextLabel = `Question ${nextOpen + 1}`;
+
+  function handleNext() {
+    if (nextOpen === -1) finishQuiz();
+    else moveTo(nextOpen);
+  }
+
   return (
     <div className={styles.container}>
       <BackButton onClick={() => requestLeave(exitPath)}>Leave quiz</BackButton>
@@ -362,7 +376,7 @@ export default function QuizPage() {
         current={currentIndex + 1}
         total={total}
         score={score}
-        secondsLeft={secondsLeft}
+        secondsLeft={revealed ? null : secondsLeft}
       />
 
       <QuestionCard
@@ -373,8 +387,28 @@ export default function QuizPage() {
         onSelect={handleSelect}
       />
 
-      {revealed && (
-        <div className={styles.actions}>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className={styles.moveButton}
+          aria-label="Back to the previous question"
+          disabled={currentIndex === 0}
+          onClick={() => moveTo(currentIndex - 1)}
+        >
+          <ChevronLeft size={20} aria-hidden="true" /> Back
+        </button>
+
+        <button
+          type="button"
+          className={styles.moveButton}
+          aria-label={revealed ? "Forward to the next question" : "Skip this question for now"}
+          disabled={currentIndex + 1 === total}
+          onClick={() => moveTo(currentIndex + 1)}
+        >
+          {revealed ? "Forward" : "Skip"} <ChevronRight size={20} aria-hidden="true" />
+        </button>
+
+        {revealed && (
           <button
             ref={nextButtonRef}
             type="button"
@@ -385,10 +419,10 @@ export default function QuizPage() {
               if (event.repeat) event.preventDefault();
             }}
           >
-            {currentIndex + 1 === total ? "See results" : "Next"}
+            {nextLabel}
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       <ConfirmDialog
         open={isAskingToLeave}

@@ -7,12 +7,41 @@
 
 .actions {
   display: flex;
-  justify-content: flex-end;
+  gap: 8px;
   margin-top: 24px;
+}
+
+.moveButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text-h);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.moveButton:disabled {
+  border-style: dashed;
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* Only with a real pointer: on touch screens :hover sticks after a tap. */
+@media (hover: hover) {
+  .moveButton:hover:not(:disabled) {
+    background: var(--accent-bg);
+  }
 }
 
 .nextButton {
   min-width: 150px;
+  margin-left: auto;
 }
 
 .loading,
@@ -82,7 +111,7 @@
     margin: 12px auto 0;
   }
 
-  /* Next stays in reach at the bottom of the screen, however long the question is. */
+  /* The buttons stay in reach at the bottom of the screen, however long the question is. */
   .actions {
     position: sticky;
     bottom: 0;
@@ -91,13 +120,27 @@
     background: var(--bg);
   }
 
+  .moveButton {
+    padding: 10px 8px;
+  }
+
   .nextButton {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
+    margin-left: 0;
+    padding: 10px 8px;
   }
 
   .loading,
   .error {
     margin: 24px 16px;
     padding: 24px;
+  }
+}
+
+/* Small phones: the three buttons must fit on one line. */
+@media (max-width: 400px) {
+  .moveButton :global(.lucide) {
+    display: none;
   }
 }

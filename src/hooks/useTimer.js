@@ -52,13 +52,19 @@ export function useTimer(seconds, onTimeUp) {
     setIsRunning(false);
   }, []);
 
-  const reset = useCallback(() => {
+  // Starts from the full time, or from what was left of it earlier.
+  const reset = useCallback((ms = seconds * 1000) => {
     hasCalledRef.current = false;
-    remainingRef.current = seconds * 1000;
-    deadlineRef.current = Date.now() + seconds * 1000;
-    setSecondsLeft(seconds);
+    remainingRef.current = ms;
+    deadlineRef.current = Date.now() + ms;
+    setSecondsLeft(Math.ceil(ms / 1000));
     setIsRunning(true);
   }, [seconds]);
+
+  const getRemaining = useCallback(
+    () => Math.max(deadlineRef.current - Date.now(), 0),
+    [],
+  );
 
   return {
     secondsLeft,
@@ -66,5 +72,6 @@ export function useTimer(seconds, onTimeUp) {
     start,
     stop,
     reset,
+    getRemaining,
   };
 }

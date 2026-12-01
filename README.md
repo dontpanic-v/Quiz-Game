@@ -13,6 +13,8 @@ players write themselves. There is no backend: everything is saved in the browse
 - Three question sources: our **Cambodia question bank** (180 questions in 6 categories, the
   default), **[Open Trivia DB](https://opentdb.com)**, or **quizzes you write yourself**
 - Easy, Medium and Hard, with a countdown per question (20, 15 or 10 seconds)
+- Back and Forward during a game: skip a question and return to it with the time it had left,
+  or look again at one already answered
 - Instant feedback on every answer, a live score and progress bar, and a results page that
   reviews every question
 - Leaderboard of past games with difficulty filters and medals for the top three
