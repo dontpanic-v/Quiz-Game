@@ -5,7 +5,7 @@ questions, get instant feedback, review their results and compare scores on a le
 Questions come from our own Cambodia question bank, from Open Trivia DB, or from quizzes
 players write themselves. There is no backend: everything is saved in the browser.
 
-- **Live app:** [https://puthi.app](https://puthi.app)
+- **Live app:** [https://quiz-game-aupp.vercel.app](https://quiz-game-aupp.vercel.app)
 - **Repository:** [https://github.com/dontpanic-v/Quiz-Game](https://github.com/dontpanic-v/Quiz-Game)
 
 ## Features
@@ -52,7 +52,7 @@ npm run dev        # http://localhost:5173
 | `npm run lint`    | Check the code with ESLint           |
 
 **Deploy:** the repository is connected to Vercel, so every push to `main` is published to
-[puthi.app](https://puthi.app). `vercel.json` sends every path to `index.html`, so
+[quiz-game-aupp.vercel.app](https://quiz-game-aupp.vercel.app). `vercel.json` sends every path to `index.html`, so
 refreshing on any page works.
 
 ## Pages
