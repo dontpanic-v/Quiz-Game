@@ -24,6 +24,10 @@
  *
  * RULES
  *   - Write questions in your own words. Do not copy from quiz websites.
+ *   - Keep questions technical (science, engineering, law, linguistics...) and short: hard
+ *     questions have a 10 second timer.
+ *   - Every answer option is a standard English word, a number or an international name.
+ *     Never a romanized Khmer word.
  *   - category '' means any category.
  *   - If fewer questions exist than `amount`, return what exists.
  */
